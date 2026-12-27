@@ -42,14 +42,19 @@ if (Test-Path $cfg) {
 # ---------- 2. auto-hide ON ----------
 $path = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StuckRects3"
 $s = (Get-ItemProperty $path).Settings
+$autoHideChanged = $false
 if ($s -and -not ($s[8] -band 0x01)) {
     $s[8] = $s[8] -bor 0x01
     Set-ItemProperty $path -Name Settings -Value $s
     Write-Log ("registry: auto-hide ON (byte8=0x{0:X2})" -f $s[8])
+    $autoHideChanged = $true
 }
 
-# ---------- 3. terapkan ke taskbar yang hidup ----------
-Add-Type @"
+# ---------- 3. terapkan ke taskbar yang hidup (hanya kalau baru diubah) ----------
+# Jangan panggil ABM_SETSTATE kalau auto-hide sudah ON: panggilan ini saat logon
+# bisa bikin taskbar nyangkut kelihatan terus (stuck shown).
+if ($autoHideChanged) {
+    Add-Type @"
 using System;
 using System.Runtime.InteropServices;
 public class TBPref {
@@ -75,3 +80,4 @@ foreach ($cls in @("Shell_TrayWnd", "Shell_SecondaryTrayWnd")) {
     }
 }
 Write-Log "appbar: autohide diterapkan ke $ok taskbar"
+}

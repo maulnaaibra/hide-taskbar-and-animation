@@ -61,15 +61,7 @@ Write-Output "after_on=$($tp3.Current.ToggleState)"
 Get-Process -Name SystemSettings | Stop-Process -Force
 Start-Sleep -Milliseconds 500
 
-# remove any OpenWith/Settings leftovers? no
-# make sure cursor is center then restart explorer
-[AhMove]::Move(960,400,15)
-Start-Sleep -Milliseconds 300
-Stop-Process -Name explorer -Force
-Start-Sleep -Seconds 2
-if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
-Start-Sleep -Seconds 6
-
+# make sure cursor is center then restart explorer (retry kalau masih stuck shown)
 Add-Type @"
 using System;
 using System.Runtime.InteropServices;
@@ -77,10 +69,35 @@ public class AhRect {
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L,T,R,B; }
   [DllImport("user32.dll")] public static extern IntPtr FindWindow(string c, string w);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern int GetSystemMetrics(int n);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   public static void Init(){ SetProcessDPIAware(); }
   public static string R(){ IntPtr t=FindWindow("Shell_TrayWnd",null); if(t==IntPtr.Zero) return "no taskbar"; RECT r; GetWindowRect(t,out r); return "tb="+r.L+","+r.T+","+r.R+","+r.B; }
+  public static bool Hidden(){ IntPtr t=FindWindow("Shell_TrayWnd",null); if(t==IntPtr.Zero) return false; RECT r; GetWindowRect(t,out r); return r.B > GetSystemMetrics(1); }
 }
 "@
 [AhRect]::Init()
-Write-Output ("final=" + [AhRect]::R())
+
+function Restart-Explorer {
+  [AhMove]::Move(960,400,15)
+  Start-Sleep -Milliseconds 300
+  Stop-Process -Name explorer -Force
+  Start-Sleep -Seconds 2
+  if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
+  Start-Sleep -Seconds 6
+}
+
+Restart-Explorer
+for ($i = 1; $i -le 2; $i++) {
+  if ([AhRect]::Hidden()) { break }
+  Write-Output "retry$i=still-shown"
+  Restart-Explorer
+}
+
+# pastikan TranslucentTB jalan lagi kalau tadi ikut mati
+if (-not (Get-Process -Name TranslucentTB -ErrorAction SilentlyContinue)) {
+  Start-Process "explorer.exe" "shell:AppsFolder\28017CharlesMilette.TranslucentTB_v826wp6bftszj!TranslucentTB"
+  Start-Sleep -Seconds 3
+}
+
+Write-Output ("final=" + [AhRect]::R() + " hidden=" + [AhRect]::Hidden())

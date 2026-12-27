@@ -57,7 +57,7 @@ Bisa juga lewat Settings → Personalization → Taskbar → **Automatically hid
 ## File
 
 - `fix-windhawk-dock.ps1` — penjaga setting Windhawk (dock animation + Taskbar Styler). Dijalankan scheduled task **Taskbar Dock Animation Pref** (elevated, tiap logon + tiap 15 menit). Kalau setting berubah, dikembalikan dan explorer di-restart.
-- `fix-taskbar-pref.ps1` — penjaga TranslucentTB clear + auto-hide ON. Dijalankan scheduled task **Taskbar Preferensi** (elevated, tiap logon).
+- `fix-taskbar-pref.ps1` — penjaga TranslucentTB clear + auto-hide ON. Dijalankan scheduled task **Taskbar Preferensi** (elevated, tiap logon). Kalau auto-hide sudah ON, script tidak memanggil `ABM_SETSTATE` (panggilan itu saat logon bisa bikin taskbar nyangkut selalu kelihatan).
 - `reset-autohide.ps1` — jalanin manual (user biasa) kalau taskbar stuck selalu kelihatan walau auto-hide ON: toggle off/on checkbox "Automatically hide the taskbar" lewat UI Automation, lalu restart explorer dengan kursor di tengah layar.
 
 ## Troubleshooting
